@@ -1,0 +1,58 @@
+# ConvictionFastLoad: the INI's ;@ text in every language the mod manager offers. UTF-8.
+# One group per English text (en=...), then each language. check-ini lists what is missing.
+
+en=FAST LOAD
+fr=CHARGEMENT RAPIDE
+it=CARICAMENTO RAPIDO
+de=SCHNELLES LADEN
+es=CARGA RÁPIDA
+nb=RASK LASTING
+nl=SNEL LADEN
+sv=SNABBLADDNING
+da=HURTIG INDLÆSNING
+ru=БЫСТРАЯ ЗАГРУЗКА
+uk=ШВИДКЕ ЗАВАНТАЖЕННЯ
+zh=快速加载
+ar=تحميل سريع
+
+en=Levels load a little faster.
+fr=Les niveaux se chargent un peu plus vite.
+it=I livelli si caricano un po' più in fretta.
+de=Level laden etwas schneller.
+es=Los niveles cargan algo más rápido.
+nb=Nivåer lastes litt raskere.
+nl=Levels laden iets sneller.
+sv=Banor laddas lite snabbare.
+da=Baner indlæses lidt hurtigere.
+ru=Уровни загружаются немного быстрее.
+uk=Рівні завантажуються трохи швидше.
+zh=关卡加载稍快。
+ar=تحمل المستويات أسرع قليلا.
+
+en=ENABLED
+fr=ACTIVÉ
+it=ATTIVA
+de=AKTIVIERT
+es=ACTIVADO
+nb=AKTIVERT
+nl=INGESCHAKELD
+sv=AKTIVERAD
+da=AKTIVERET
+ru=ВКЛЮЧЕНО
+uk=УВІМКНЕНО
+zh=启用
+ar=مفعل
+
+en=Turns this mod's effect on.
+fr=Active l'effet de ce mod.
+it=Attiva l'effetto di questa mod.
+de=Schaltet die Mod ein.
+es=Activa el efecto de este mod.
+nb=Slår på effekten av modden.
+nl=Schakelt het effect van deze mod in.
+sv=Slår på moddens effekt.
+da=Slår moddens effekt til.
+ru=Включает эффект этого мода.
+uk=Вмикає дію цього моду.
+zh=开启此模组的效果。
+ar=يشغل تأثير هذا التعديل.
