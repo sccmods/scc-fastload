@@ -13,7 +13,6 @@ da=HURTIG INDLÆSNING
 ru=БЫСТРАЯ ЗАГРУЗКА
 uk=ШВИДКЕ ЗАВАНТАЖЕННЯ
 zh=快速加载
-ar=تحميل سريع
 
 en=Levels load a little faster.
 fr=Les niveaux se chargent un peu plus vite.
@@ -27,7 +26,6 @@ da=Baner indlæses lidt hurtigere.
 ru=Уровни загружаются немного быстрее.
 uk=Рівні завантажуються трохи швидше.
 zh=关卡加载稍快。
-ar=تحمل المستويات أسرع قليلا.
 
 en=ENABLED
 fr=ACTIVÉ
@@ -41,7 +39,6 @@ da=AKTIVERET
 ru=ВКЛЮЧЕНО
 uk=УВІМКНЕНО
 zh=启用
-ar=مفعل
 
 en=Turns this mod's effect on.
 fr=Active l'effet de ce mod.
@@ -55,4 +52,3 @@ da=Slår moddens effekt til.
 ru=Включает эффект этого мода.
 uk=Вмикає дію цього моду.
 zh=开启此模组的效果。
-ar=يشغل تأثير هذا التعديل.
