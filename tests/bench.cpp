@@ -8,6 +8,8 @@
 // With [asi], the built ConvictionFastLoad.asi is loaded (it patches the mapped image) and "mine"
 // goes through the game's FXCompressHelper::Decompress (0x456EDA) and the patched call instead of
 // calling lzx.h directly - an end-to-end test of the hook.
+// The exe may be retail 1.04 or the Ubisoft Connect 2015 rebuild (picked by its timestamp; the
+// addresses here are retail, kUbi has the other build's).
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <stdio.h>
@@ -79,6 +81,20 @@ static bool MapGame(const char* path) {
     return true;
 }
 
+// XMemCreateDecompressionContext, XMemDecompress, FXCompressHelper vtable, its Decompress and the
+// XMemDecompress call inside it.
+struct GameAddrs { uint32_t create, xdec, helperVt, helperDecompress, callSite; };
+static const GameAddrs kRetail = {0xD70930, 0xD7086D, 0xF4406C, 0x456EDA, 0x456EF3};
+static const GameAddrs kUbi = {0xD705E0, 0xD7051D, 0xF440A4, 0x4576D0, 0x4576E9};
+
+// Picks the table by the mapped exe's timestamp (retail 0x4BF6EA5E, Ubisoft Connect 0x55DC9376).
+static const GameAddrs* Addrs() {
+    auto* nt = (IMAGE_NT_HEADERS32*)(0x400000 + ((IMAGE_DOS_HEADER*)0x400000)->e_lfanew);
+    if (nt->FileHeader.TimeDateStamp == 0x4BF6EA5E) return &kRetail;
+    if (nt->FileHeader.TimeDateStamp == 0x55DC9376) return &kUbi;
+    return nullptr;
+}
+
 struct Page { uint32_t off, len, flags, expected; };
 struct Archive { std::string path; std::vector<Page> pages; };
 
@@ -90,7 +106,7 @@ static double Now() {
 // Process start-up fills the low address space, so the game image range is reserved from outside:
 // the bench restarts itself suspended, reserves 0x400000.. in the child, then lets it run.
 static int RunChild() {
-    const uint32_t kBase = 0x400000, kSize = 0x1121000;   // Conviction_game.exe ImageBase / SizeOfImage
+    const uint32_t kBase = 0x400000, kSize = 0x1122000;   // ImageBase / the larger SizeOfImage (Ubisoft Connect)
     char exe[MAX_PATH];
     GetModuleFileNameA(nullptr, exe, MAX_PATH);
     std::string cmd = GetCommandLineA();
@@ -117,26 +133,29 @@ int main(int argc, char** argv) {
     if (!MapGame(argv[1])) return 1;
     int maxArch = argc > 3 ? atoi(argv[3]) : 1 << 30;
     int repeat = argc > 4 ? atoi(argv[4]) : 1;
-    auto create = (CreateCtxFn)0xD70930;
-    auto xdec = (DecompressFn)0xD7086D;
+    const GameAddrs* ga = Addrs();
+    if (!ga) { fprintf(stderr, "unknown Conviction_game.exe build\n"); return 1; }
+    printf("build: %s\n", ga == &kUbi ? "Ubisoft Connect 2015" : "retail 1.04");
+    auto create = (CreateCtxFn)(uintptr_t)ga->create;
+    auto xdec = (DecompressFn)(uintptr_t)ga->xdec;
     const uint8_t want[6] = {0x55, 0x8B, 0xEC, 0x8B, 0x55, 0x08};
-    if (memcmp((void*)0xD7086D, want, 6) != 0) { fprintf(stderr, "XMemDecompress bytes differ\n"); return 1; }
+    if (memcmp((void*)(uintptr_t)ga->xdec, want, 6) != 0) { fprintf(stderr, "XMemDecompress bytes differ\n"); return 1; }
     void* ctx = nullptr;
     HRESULT hr = create(0, nullptr, 0, &ctx);
     if (hr != 0) { fprintf(stderr, "XMemCreateDecompressionContext failed %08X\n", (unsigned)hr); return 1; }
 
     // FXCompressHelper as the game lays it out: vtable, is-compressor flag, XMem context
-    struct Helper { void* vt; int isCompressor; void* ctx; } helper = { (void*)0xF4406C, 0, ctx };
+    struct Helper { void* vt; int isCompressor; void* ctx; } helper = { (void*)(uintptr_t)ga->helperVt, 0, ctx };
     typedef uint32_t(__fastcall* HelperDecompress)(Helper* self, void* edx, const void* src, uint32_t srcLen, void* dst, uint32_t cap);
-    auto helperDecompress = (HelperDecompress)0x456EDA;
+    auto helperDecompress = (HelperDecompress)(uintptr_t)ga->helperDecompress;
     const char* asi = argc > 5 ? argv[5] : nullptr;
     if (asi) {
         HMODULE m = LoadLibraryA(asi);
         printf("loaded %s: %p\n", asi, (void*)m);
         if (!m) return 1;
-        int32_t rel; memcpy(&rel, (void*)(0x456EF3 + 1), 4);
-        printf("call at 0x456EF3 now -> %08X\n", (unsigned)(0x456EF3 + 5 + rel));
-        if (0x456EF3 + 5 + rel == 0xD7086D) { fprintf(stderr, "hook not installed\n"); return 1; }
+        int32_t rel; memcpy(&rel, (void*)(uintptr_t)(ga->callSite + 1), 4);
+        printf("call at 0x%08X now -> %08X\n", (unsigned)ga->callSite, (unsigned)(ga->callSite + 5 + rel));
+        if (ga->callSite + 5 + rel == ga->xdec) { fprintf(stderr, "hook not installed\n"); return 1; }
     }
 
     std::vector<Archive> arcs;

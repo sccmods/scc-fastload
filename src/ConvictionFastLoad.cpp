@@ -9,6 +9,10 @@
 //
 // It also logs, per load, how many pages were decoded and how long decoding took, so the gain can
 // be measured in game (Enabled=0 logs the vanilla decoder's time for comparison).
+//
+// Addresses above are retail 1.04. The Ubisoft Connect 2015 rebuild has the same code at
+// FXCompressHelper::Decompress 0x4576D0, call 0x4576E9, XMemDecompress 0xD7051D. Any other exe:
+// nothing is patched.
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <stdio.h>
@@ -16,14 +20,15 @@
 #include <share.h>
 #include <string.h>
 #include <stdint.h>
+#include "scc.h"  // scc::GameBuild only
 #include "lzx.h"
 
 namespace {
 
 typedef HRESULT(__stdcall* XMemDecompressFn)(void* ctx, void* dst, SIZE_T* dstSize, const void* src, SIZE_T srcSize);
 
-const uint32_t kCallSite = 0x456EF3;          // call XMemDecompress in FXCompressHelper::Decompress
-const uint32_t kXMemDecompress = 0xD7086D;
+uint32_t kCallSite = 0x456EF3;                // call XMemDecompress in FXCompressHelper::Decompress
+uint32_t kXMemDecompress = 0xD7086D;          // retail; Ubisoft Connect values set in DllMain
 const uint8_t kCallerBytes[] = {               // 0x456EE9..0x456EF3: lea eax,[ebp+14h]; push eax;
     0x8D, 0x45, 0x14, 0x50, 0xFF, 0x75, 0x10,  //   push [ebp+10h]; push [ecx+8]
     0xFF, 0x71, 0x08,
@@ -221,7 +226,7 @@ bool IsGameExe() {
     if (dos->e_magic != IMAGE_DOS_SIGNATURE) return false;
     auto* nt = (const IMAGE_NT_HEADERS32*)(0x400000 + dos->e_lfanew);
     return nt->Signature == IMAGE_NT_SIGNATURE && nt->OptionalHeader.ImageBase == 0x400000 &&
-           nt->OptionalHeader.SizeOfImage == 0x1121000;
+           scc::GameBuild() != scc::BUILD_UNKNOWN;
 }
 
 } // namespace
@@ -233,7 +238,13 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID) {
         LoadConfig();
         LARGE_INTEGER f; QueryPerformanceFrequency(&f); g_qpf = f.QuadPart;
         Log("ConvictionFastLoad 1: Enabled=%d Verify=%d LoadStats=%d", g_cfg.enabled, g_cfg.verify, g_cfg.loadStats);
-        if (!IsGameExe()) { Log("not Conviction_game.exe (base/size mismatch), nothing patched"); return TRUE; }
+        if (!IsGameExe()) { Log("not a known Conviction_game.exe build, nothing patched"); return TRUE; }
+        Log("game build: %s", scc::BuildName(scc::GameBuild()));
+        if (scc::GameBuild() == scc::BUILD_UBI2015) {
+            kCallSite = 0x4576E9;
+            kXMemDecompress = 0xD7051D;
+            g_orig = (XMemDecompressFn)kXMemDecompress;
+        }
         g_tls = TlsAlloc();
         if (g_tls == TLS_OUT_OF_INDEXES) { Log("TlsAlloc failed, nothing patched"); return TRUE; }
         if (Install())
