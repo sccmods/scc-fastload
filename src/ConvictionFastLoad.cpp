@@ -240,9 +240,9 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID) {
         Log("ConvictionFastLoad 1: Enabled=%d Verify=%d LoadStats=%d", g_cfg.enabled, g_cfg.verify, g_cfg.loadStats);
         if (!IsGameExe()) { Log("not a known Conviction_game.exe build, nothing patched"); return TRUE; }
         Log("game build: %s", scc::BuildName(scc::GameBuild()));
-        if (scc::GameBuild() == scc::BUILD_UBI2015) {
-            kCallSite = 0x4576E9;
-            kXMemDecompress = 0xD7051D;
+        if (scc::UbiLayout()) {
+            kCallSite = scc::VA(0, 0x4576E9);
+            kXMemDecompress = scc::VA(0, 0xD7051D);
             g_orig = (XMemDecompressFn)kXMemDecompress;
         }
         g_tls = TlsAlloc();
